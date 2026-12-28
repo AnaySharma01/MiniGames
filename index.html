@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arcade &amp; Sci-Fi Collection</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #171d3a 0%, #070913 70%);
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      padding: 36px 20px 56px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: #38f2ff;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      max-width: 600px;
+      margin: 0 auto;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #cbd5e1;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: rgba(15, 20, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 18px;
+      padding: 20px;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: #38f2ff;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45), 0 0 20px rgba(56, 242, 255, 0.14);
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #ffcf56;
+      margin-bottom: 8px;
+    }
+
+    .card h2 {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: #ffffff;
+    }
+
+    .card p {
+      font-size: 13px;
+      line-height: 1.55;
+      color: #cbd5e1;
+      margin-bottom: 18px;
+    }
+
+    .play-btn {
+      align-self: flex-start;
+      background: linear-gradient(90deg, #22f5e6, #3dffb0);
+      color: #07101d;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      padding: 9px 16px;
+      border-radius: 999px;
+    }
+
+    .note {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    code {
+      background: rgba(30, 41, 59, 0.9);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #e2e8f0;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="eyebrow">Browser Game Hub</div>
+      <h1>Mini-Game Collection</h1>
+      <p class="subtitle">
+        Pick any game below to launch it directly in your browser.
+      </p>
+    </header>
+
+    <section class="grid">
+      <a class="card" href="pulse_slice.html">
+        <div>
+          <span class="tag">2D Rhythm-Action</span>
+          <h2>Pulse Slice</h2>
+          <p>
+            Slow time to aim Blink-Slash dashes, chain multi-slice combos, and unleash Blade Storm across Wave Rush, Zen Flow, and Sudden Death.
+          </p>
+        </div>
+        <span class="play-btn">Play Pulse Slice</span>
+      </a>
+
+      <a class="card" href="vibe_check_3000.html">
+        <div>
+          <span class="tag">3D Skate &amp; Grind</span>
+          <h2>Vibe Check // 3000</h2>
+          <p>
+            Ollie gaps, grind rails, pull mid-air flips and spins, and carve through Pastel Plaza, Mallcore Atrium, Cyber Rooftop, or Endless Vibe Loop.
+          </p>
+        </div>
+        <span class="play-btn">Play Vibe Check</span>
+      </a>
+
+      <a class="card" href="starbound.html">
+        <div>
+          <span class="tag">3D Sci-Fi Action-RPG</span>
+          <h2>Starbound</h2>
+          <p>
+            Meet the Outpost crew, gather 3 Energy Crystals, use healing potions, and battle the two-phase Ruins Golem in the northern ruins.
+          </p>
+        </div>
+        <span class="play-btn">Play Starbound</span>
+      </a>
+
+      <a class="card" href="neon_vanguard.html">
+        <div>
+          <span class="tag">3D Arena Shooter</span>
+          <h2>Neon Vanguard</h2>
+          <p>
+            Fight in a 120×120m arena with blind-spot paranoia, SPICE ZONE hazards, MK1–MK5 weapons, Overdrive missiles, and the Dreadnought boss.
+          </p>
+        </div>
+        <span class="play-btn">Play Neon Vanguard</span>
+      </a>
+    </section>
+
+    <p class="note">
+      Make sure the <code>href</code> attributes in <code>index.html</code> match your exact filenames on GitHub.
+    </p>
+  </main>
+</body>
+</html>
