@@ -1,0 +1,1772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VIBE CHECK // 3000</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Orbitron:wght@600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #150d2b;
+      font-family: 'Inter', system-ui, sans-serif;
+      color: #fff8fc;
+      touch-action: none;
+    }
+    .font-orbitron { font-family: 'Orbitron', sans-serif; }
+    canvas#game-canvas { display: block; width: 100%; height: 100%; }
+
+    .y2k-panel {
+      background: rgba(24, 12, 52, 0.72);
+      border: 1px solid rgba(255, 110, 180, 0.34);
+      box-shadow: 0 12px 32px rgba(10, 5, 25, 0.55), inset 0 0 14px rgba(78, 252, 224, 0.08);
+      backdrop-filter: blur(12px);
+    }
+
+    .course-pill.active {
+      border-color: #d8ff3b;
+      background: rgba(216, 255, 59, 0.18);
+      box-shadow: 0 0 20px rgba(216, 255, 59, 0.36);
+      transform: translateY(-2px);
+    }
+
+    .cta-vibe {
+      background: linear-gradient(90deg, #4efce0, #ff6eb4, #d8ff3b);
+      box-shadow: 0 0 30px rgba(255, 110, 180, 0.5);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .cta-vibe:hover {
+      transform: scale(1.04);
+      box-shadow: 0 0 40px rgba(216, 255, 59, 0.65);
+    }
+
+    #trick-toast {
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    #screen-flash {
+      position: fixed; inset: 0; pointer-events: none; z-index: 8;
+      opacity: 0; transition: opacity 0.12s ease;
+      box-shadow: inset 0 0 120px rgba(255, 110, 180, 0.45), inset 0 0 55px rgba(78, 252, 224, 0.38);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="screen-flash"></div>
+
+  <!-- Gameplay HUD -->
+  <div id="hud" class="fixed inset-0 pointer-events-none z-10 p-3 sm:p-5 flex flex-col justify-between">
+    <!-- Top HUD -->
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <!-- Score, Best, Multiplier & Vibe Gauge -->
+      <div class="y2k-panel rounded-2xl px-4 py-2.5 flex items-center gap-3.5 sm:gap-4">
+        <div>
+          <div class="font-orbitron text-[8px] tracking-[0.22em] text-cyan-300 uppercase">Score</div>
+          <div id="hud-score" class="font-orbitron text-xl sm:text-2xl font-black text-white leading-tight">0</div>
+        </div>
+        <div class="w-px h-7 bg-pink-300/20"></div>
+        <div>
+          <div class="font-orbitron text-[8px] tracking-[0.22em] text-pink-300 uppercase">Best</div>
+          <div id="hud-best" class="font-orbitron text-lg sm:text-xl font-bold text-pink-300 leading-tight">0</div>
+        </div>
+        <div class="w-px h-7 bg-pink-300/20"></div>
+        <div>
+          <div class="font-orbitron text-[8px] tracking-[0.22em] text-lime-300 uppercase">Mult</div>
+          <div id="hud-mult" class="font-orbitron text-lg sm:text-xl font-bold text-lime-300 leading-tight">1.0x</div>
+        </div>
+        <div class="w-px h-7 bg-pink-300/20 hidden md:block"></div>
+        <div class="hidden md:block w-28">
+          <div class="flex justify-between font-orbitron text-[8px] tracking-[0.18em] text-purple-200 uppercase mb-1">
+            <span>VIBE</span>
+            <span id="hud-vibe-txt" class="text-lime-300 font-bold">25%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-950/80 rounded-full overflow-hidden border border-white/15">
+            <div id="hud-vibe-bar" class="h-full bg-gradient-to-r from-cyan-300 via-pink-400 to-lime-300 transition-all duration-100" style="width:25%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Course Badge + Audio/Pause Buttons + Run Progress -->
+      <div class="flex flex-col items-end gap-1.5">
+        <div class="flex items-center gap-1.5 pointer-events-auto">
+          <div class="y2k-panel rounded-xl px-3 py-1.5 font-orbitron text-[10px] font-bold tracking-wider text-purple-100 hidden sm:flex items-center gap-1.5">
+            <span id="hud-course-tag" class="text-lime-300">COURSE 1</span>
+            <span>//</span>
+            <span id="hud-course-name" class="text-white">Pastel Plaza</span>
+          </div>
+          <button id="mute-btn" class="y2k-panel rounded-xl px-3 py-1.5 font-orbitron text-[10px] font-bold tracking-wider text-cyan-200 hover:bg-white/10 cursor-pointer">
+            AUDIO: ON
+          </button>
+          <button id="pause-btn" class="y2k-panel rounded-xl px-3 py-1.5 font-orbitron text-[10px] font-bold tracking-wider text-white hover:bg-white/10 cursor-pointer">
+            PAUSE [P]
+          </button>
+        </div>
+
+        <div class="y2k-panel rounded-full px-3 py-1 w-44 sm:w-52">
+          <div class="flex justify-between font-orbitron text-[8px] text-purple-200/80 mb-0.5">
+            <span>COURSE RUN</span>
+            <span id="run-pct" class="text-cyan-300 font-bold">0%</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-950/80 rounded-full overflow-hidden">
+            <div id="run-bar" class="h-full bg-gradient-to-r from-cyan-300 via-pink-400 to-lime-300 transition-all duration-75" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trick & Near-Miss Callout -->
+    <div id="trick-toast" class="opacity-0 scale-95 fixed top-24 left-1/2 -translate-x-1/2 pointer-events-none text-center">
+      <div id="trick-toast-text" class="font-orbitron text-xs sm:text-base font-black tracking-[0.22em] text-lime-300 bg-slate-950/85 border border-pink-400/45 px-4 py-1.5 rounded-full shadow-lg">
+        KICKFLIP +200
+      </div>
+    </div>
+
+    <!-- Bottom Controls Hint + Touch / On-Screen Action Triggers -->
+    <div class="flex items-end justify-between gap-2">
+      <div class="y2k-panel rounded-full px-4 py-1.5 font-orbitron text-[9px] sm:text-[10px] tracking-wider text-purple-100/90 hidden lg:flex items-center gap-3">
+        <span><b class="text-cyan-300">A/D or ←/→ / Drag</b> Steer</span>
+        <span><b class="text-pink-300">W/↑/Space</b> Ollie</span>
+        <span><b class="text-lime-300">E / Shift</b> Flip &amp; Spin</span>
+        <span><b class="text-amber-300">R</b> Restart</span>
+        <span><b class="text-fuchsia-300">Esc/P</b> Pause</span>
+      </div>
+
+      <div class="flex items-center gap-2 ml-auto lg:ml-0 pointer-events-auto">
+        <button id="ui-trick-btn" class="y2k-panel rounded-2xl px-4 py-3 font-orbitron text-[10px] font-black tracking-[0.14em] text-lime-300 border-lime-400/50 active:scale-95 cursor-pointer">
+          FLIP/SPIN [E]
+        </button>
+        <button id="ui-jump-btn" class="y2k-panel rounded-2xl px-5 py-3 font-orbitron text-xs font-black tracking-[0.18em] text-pink-300 border-pink-400/50 active:scale-95 cursor-pointer">
+          OLLIE
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title / Pause / Bail Overlay (Lower Course Dock Keeps Preview & CTA Clear) -->
+  <div id="overlay" class="fixed inset-0 z-30 flex flex-col justify-between bg-slate-950/35 backdrop-blur-[2px] p-4 sm:p-6">
+    <!-- Top/Center Title & Action Card -->
+    <div class="y2k-panel rounded-3xl max-w-md w-full mx-auto mt-2 sm:mt-4 p-5 sm:p-6 text-center border-pink-400/35 pointer-events-auto">
+      <div id="ov-kicker" class="font-orbitron text-[10px] font-bold tracking-[0.34em] text-cyan-300 mb-1">Y2K SKATE &amp; GRIND PARK</div>
+      <h1 id="ov-title" class="font-orbitron text-2xl sm:text-4xl font-black tracking-wider bg-gradient-to-r from-cyan-300 via-pink-300 to-lime-300 bg-clip-text text-transparent mb-1.5">
+        VIBE CHECK // 3000
+      </h1>
+      <p id="ov-sub" class="text-xs text-purple-100/85 mb-4 leading-relaxed">
+        Ollie gaps, grind rails, pull mid-air flips &amp; spins for hype, hit launch &amp; boost pads, and carve 3 courses or Endless Vibe Loop.
+      </p>
+
+      <div id="summary-box" class="hidden grid-cols-3 gap-2 bg-slate-950/65 border border-white/10 rounded-2xl p-2.5 mb-4 font-orbitron">
+        <div>
+          <div class="text-[8px] text-purple-300/75">SCORE</div>
+          <div id="sum-score" class="text-sm font-black text-white">0</div>
+        </div>
+        <div>
+          <div class="text-[8px] text-purple-300/75">BEST</div>
+          <div id="sum-best" class="text-sm font-black text-pink-300">0</div>
+        </div>
+        <div>
+          <div class="text-[8px] text-purple-300/75">TOP MULT</div>
+          <div id="sum-mult" class="text-sm font-black text-lime-300">1.0x</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-2.5">
+        <button id="primary-btn" class="cta-vibe font-orbitron text-xs sm:text-sm font-black tracking-[0.2em] text-slate-950 px-8 py-3 rounded-full cursor-pointer">
+          DROP IN
+        </button>
+        <button id="restart-btn" class="hidden y2k-panel font-orbitron text-[11px] font-bold tracking-[0.16em] text-cyan-200 hover:bg-white/10 px-5 py-3 rounded-full cursor-pointer">
+          RESTART [R]
+        </button>
+      </div>
+    </div>
+
+    <!-- Lower Course & Endless Vibe Loop Selector Dock -->
+    <div class="y2k-panel rounded-2xl max-w-xl w-full mx-auto mb-1 sm:mb-2 p-2.5 sm:p-3 border-white/15 pointer-events-auto">
+      <div class="font-orbitron text-[8px] sm:text-[9px] tracking-[0.24em] text-purple-200/85 uppercase mb-1.5 text-center">Course &amp; Endless Vibe Selector</div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
+        <button data-course="0" class="course-pill active y2k-panel rounded-xl px-2 py-1.5 text-center cursor-pointer transition">
+          <div class="font-orbitron text-[9px] font-black text-cyan-300">COURSE 1</div>
+          <div class="text-[10px] text-purple-100 font-semibold leading-tight">Pastel Plaza</div>
+        </button>
+        <button data-course="1" class="course-pill y2k-panel rounded-xl px-2 py-1.5 text-center cursor-pointer transition">
+          <div class="font-orbitron text-[9px] font-black text-pink-300">COURSE 2</div>
+          <div class="text-[10px] text-purple-100 font-semibold leading-tight">Mallcore Atrium</div>
+        </button>
+        <button data-course="2" class="course-pill y2k-panel rounded-xl px-2 py-1.5 text-center cursor-pointer transition">
+          <div class="font-orbitron text-[9px] font-black text-lime-300">COURSE 3</div>
+          <div class="text-[10px] text-purple-100 font-semibold leading-tight">Cyber Rooftop</div>
+        </button>
+        <button data-course="3" class="course-pill y2k-panel rounded-xl px-2 py-1.5 text-center cursor-pointer transition">
+          <div class="font-orbitron text-[9px] font-black text-amber-300">ENDLESS</div>
+          <div class="text-[10px] text-purple-100 font-semibold leading-tight">Vibe Loop</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // =========================================================================
+    // 1. PROCEDURAL Y2K RETRO-POP / HOUSE SYNTH & SFX ENGINE (TRY/CATCH SAFE)
+    // =========================================================================
+    class RetroPopAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.master = null;
+        this.muted = false;
+        this.playing = false;
+        this.timer = null;
+        this.step = 0;
+        this.nextTime = 0;
+        this.bpm = 128;
+        this.arpNotes = [293.66, 349.23, 440.00, 523.25, 587.33, 523.25, 440.00, 392.00];
+      }
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            this.ctx = new AudioCtx();
+            this.master = this.ctx.createGain();
+            this.master.gain.value = this.muted ? 0 : 0.42;
+            this.master.connect(this.ctx.destination);
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        } catch (err) {}
+      }
+
+      setMuted(flag) {
+        this.muted = Boolean(flag);
+        try {
+          if (this.master && this.ctx) {
+            this.master.gain.setTargetAtTime(this.muted ? 0 : 0.42, this.ctx.currentTime, 0.03);
+          }
+        } catch (err) {}
+      }
+
+      setCourseTempo(courseObj) {
+        this.bpm = (courseObj && courseObj.bpm) || 128;
+        this.arpNotes = (courseObj && courseObj.arp) || [293.66, 349.23, 440.00, 523.25];
+      }
+
+      start() {
+        this.init();
+        if (!this.ctx || this.playing) return;
+        this.playing = true;
+        this.step = 0;
+        this.nextTime = this.ctx.currentTime + 0.04;
+        this._scheduler();
+      }
+
+      stop() {
+        this.playing = false;
+        if (this.timer !== null) {
+          clearTimeout(this.timer);
+          this.timer = null;
+        }
+      }
+
+      _scheduler() {
+        if (!this.playing || !this.ctx) return;
+        try {
+          while (this.nextTime < this.ctx.currentTime + 0.12) {
+            this._triggerStep(this.step, this.nextTime);
+            this.nextTime += 60.0 / this.bpm / 4.0;
+            this.step = (this.step + 1) % 32;
+          }
+        } catch (err) {}
+        this.timer = setTimeout(() => this._scheduler(), 25);
+      }
+
+      _triggerStep(s, t) {
+        try {
+          // Four-on-the-floor house kick + syncopated pop accent
+          if (s % 4 === 0 || s === 22) {
+            const ko = this.ctx.createOscillator();
+            const kg = this.ctx.createGain();
+            ko.type = 'sine';
+            ko.frequency.setValueAtTime(138, t);
+            ko.frequency.exponentialRampToValueAtTime(38, t + 0.14);
+            kg.gain.setValueAtTime(0.22, t);
+            kg.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+            ko.connect(kg).connect(this.master);
+            ko.start(t); ko.stop(t + 0.17);
+          }
+          // Off-beat house bass octave
+          if (s % 4 === 2) {
+            const bassHz = this.arpNotes[Math.floor(s / 4) % 4] * 0.5;
+            const bo = this.ctx.createOscillator();
+            const bg = this.ctx.createGain();
+            bo.type = 'triangle';
+            bo.frequency.setValueAtTime(bassHz, t);
+            bg.gain.setValueAtTime(0.14, t);
+            bg.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+            bo.connect(bg).connect(this.master);
+            bo.start(t); bo.stop(t + 0.19);
+          }
+          // Bright Y2K synth arp on 16th/8th steps
+          if (s % 2 === 0) {
+            const hz = this.arpNotes[(s / 2) % this.arpNotes.length];
+            const ao = this.ctx.createOscillator();
+            const ag = this.ctx.createGain();
+            ao.type = 'triangle';
+            ao.frequency.setValueAtTime(hz, t);
+            ag.gain.setValueAtTime(0.085, t);
+            ag.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+            ao.connect(ag).connect(this.master);
+            ao.start(t); ao.stop(t + 0.13);
+          }
+        } catch (err) {}
+      }
+
+      playTone(freq, dur, type = 'triangle', vol = 0.16, slideTo = null) {
+        if (this.muted) return;
+        this.init();
+        try {
+          if (!this.ctx) return;
+          const t = this.ctx.currentTime;
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(freq, t);
+          if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(25, slideTo), t + dur);
+          g.gain.setValueAtTime(vol, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g).connect(this.master);
+          o.start(t); o.stop(t + dur + 0.01);
+        } catch (err) {}
+      }
+
+      ollie() { this.playTone(230, 0.15, 'sine', 0.18, 660); }
+      ramp() { this.playTone(250, 0.25, 'triangle', 0.21, 940); }
+      boost() { this.playTone(360, 0.22, 'sawtooth', 0.14, 860); }
+      grind() { this.playTone(920 + Math.random() * 140, 0.045, 'triangle', 0.08, 1080); }
+      trick(mult = 1.0, spin = false) {
+        const pitch = Math.min(1.75, 1 + (mult - 1) * 0.14) * (spin ? 1.16 : 1.0);
+        this.playTone(523.25 * pitch, 0.13, 'triangle', 0.18, 1046.5 * pitch);
+      }
+      charm(mult = 1.0) {
+        const pitch = Math.min(1.8, 1 + (mult - 1) * 0.12);
+        this.playTone(659.25 * pitch, 0.11, 'sine', 0.16, 987.77 * pitch);
+      }
+      land() { this.playTone(115, 0.07, 'sine', 0.09, 50); }
+      bail() { this.playTone(165, 0.34, 'sawtooth', 0.24, 38); }
+      clear() {
+        [587.33, 739.99, 880.00, 1174.66].forEach((f, idx) => {
+          setTimeout(() => this.playTone(f, 0.22, 'triangle', 0.17), idx * 75);
+        });
+      }
+    }
+
+    const audio = new RetroPopAudioEngine();
+
+    // =========================================================================
+    // 2. Y2K / GEN-Z PALETTE, SKY DOME, DISCO/STAR PROPS & SKATER RIG
+    // =========================================================================
+    const COURSES = [
+      {
+        id: 0, tag: 'COURSE 1', name: 'Pastel Plaza',
+        fogHex: 0x1e1142, fogDensity: 0.0085,
+        skyTop: '#150d2b', skyMid: '#391c6e', skyBot: '#ff6eb4',
+        hemiSky: 0xfff1b8, hemiGround: 0x2b1454, sunHex: 0x4efce0,
+        deckTint: 0xd8b4fe, deckEmissive: 0x2b1454,
+        trimHex: 0xff6eb4, railHex: 0x4efce0,
+        rampHex: 0xd8ff3b, boostHex: 0x4efce0,
+        charmHex: 0xfff1b8, hazardHex: 0xff5ca8, hazardEmissive: 0x591438,
+        gateHex: 0x4efce0,
+        boardTint: 0xff6eb4, boardEmissive: 0x831843,
+        glowHex: 0x4efce0, wheelHex: 0xd8ff3b,
+        jacketHex: 0x4efce0, scarfHex: 0xfff1b8,
+        baseSpeed: 23.0, maxSpeed: 32.5, length: 420,
+        bpm: 126, arp: [293.66, 349.23, 440.00, 523.25, 587.33, 523.25, 440.00, 392.00]
+      },
+      {
+        id: 1, tag: 'COURSE 2', name: 'Mallcore Atrium',
+        fogHex: 0x241042, fogDensity: 0.0085,
+        skyTop: '#150d2b', skyMid: '#4c1d78', skyBot: '#4efce0',
+        hemiSky: 0x4efce0, hemiGround: 0x31105e, sunHex: 0xff6eb4,
+        deckTint: 0xf9a8d4, deckEmissive: 0x3b1259,
+        trimHex: 0xd8ff3b, railHex: 0xff6eb4,
+        rampHex: 0x4efce0, boostHex: 0xd8ff3b,
+        charmHex: 0xd8ff3b, hazardHex: 0xff4d94, hazardEmissive: 0x5c1134,
+        gateHex: 0xd8ff3b,
+        boardTint: 0xd8ff3b, boardEmissive: 0x3f6212,
+        glowHex: 0xff6eb4, wheelHex: 0x4efce0,
+        jacketHex: 0xff6eb4, scarfHex: 0x4efce0,
+        baseSpeed: 25.5, maxSpeed: 36.0, length: 470,
+        bpm: 132, arp: [329.63, 392.00, 493.88, 587.33, 659.25, 587.33, 493.88, 440.00]
+      },
+      {
+        id: 2, tag: 'COURSE 3', name: 'Cyber Rooftop',
+        fogHex: 0x170e36, fogDensity: 0.0082,
+        skyTop: '#150d2b', skyMid: '#391c6e', skyBot: '#d8ff3b',
+        hemiSky: 0xfff1b8, hemiGround: 0x1e1045, sunHex: 0xff6eb4,
+        deckTint: 0xa5f3fc, deckEmissive: 0x1b1548,
+        trimHex: 0x4efce0, railHex: 0xd8ff3b,
+        rampHex: 0xff6eb4, boostHex: 0xff6eb4,
+        charmHex: 0xff6eb4, hazardHex: 0xff6eb4, hazardEmissive: 0x4a1238,
+        gateHex: 0xff6eb4,
+        boardTint: 0x4efce0, boardEmissive: 0x164e63,
+        glowHex: 0xd8ff3b, wheelHex: 0xff6eb4,
+        jacketHex: 0xd8ff3b, scarfHex: 0xff6eb4,
+        baseSpeed: 28.0, maxSpeed: 39.0, length: 520,
+        bpm: 138, arp: [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 659.25, 523.25]
+      },
+      {
+        id: 3, tag: 'ENDLESS', name: 'Vibe Loop',
+        fogHex: 0x1e1142, fogDensity: 0.0085,
+        skyTop: '#150d2b', skyMid: '#391c6e', skyBot: '#ff6eb4',
+        hemiSky: 0xfff1b8, hemiGround: 0x2b1454, sunHex: 0x4efce0,
+        deckTint: 0xd8b4fe, deckEmissive: 0x2b1454,
+        trimHex: 0xff6eb4, railHex: 0x4efce0,
+        rampHex: 0xd8ff3b, boostHex: 0x4efce0,
+        charmHex: 0xfff1b8, hazardHex: 0xff5ca8, hazardEmissive: 0x591438,
+        gateHex: 0x4efce0,
+        boardTint: 0xff6eb4, boardEmissive: 0x831843,
+        glowHex: 0x4efce0, wheelHex: 0xd8ff3b,
+        jacketHex: 0x4efce0, scarfHex: 0xfff1b8,
+        baseSpeed: 25.5, maxSpeed: 41.5, length: 440,
+        bpm: 136, arp: [293.66, 392.00, 440.00, 587.33, 659.25, 587.33, 440.00, 349.23]
+      }
+    ];
+
+    const LOOP_THEMES = [COURSES[0], COURSES[1], COURSES[2]];
+
+    const canvas = document.getElementById('game-canvas');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(COURSES[0].fogHex, COURSES[0].fogDensity);
+
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 280);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const hemiLight = new THREE.HemisphereLight(COURSES[0].hemiSky, COURSES[0].hemiGround, 1.15);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(COURSES[0].sunHex, 1.25);
+    dirLight.position.set(18, 44, 22);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024);
+    dirLight.shadow.camera.near = 5;
+    dirLight.shadow.camera.far = 155;
+    const shExtent = 34;
+    dirLight.shadow.camera.left = -shExtent;
+    dirLight.shadow.camera.right = shExtent;
+    dirLight.shadow.camera.top = shExtent;
+    dirLight.shadow.camera.bottom = -shExtent;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight, dirLight.target);
+
+    const boardUnderLight = new THREE.PointLight(COURSES[0].glowHex, 1.8, 15);
+
+    function createSkyTexture(topCol, midCol, botCol) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 256;
+      const g = c.getContext('2d');
+      const grad = g.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0.0, topCol);
+      grad.addColorStop(0.55, midCol);
+      grad.addColorStop(1.0, botCol);
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 512, 256);
+
+      // Soft lavender mist band near horizon
+      const mist = g.createLinearGradient(0, 145, 0, 225);
+      mist.addColorStop(0.0, 'rgba(216, 180, 254, 0)');
+      mist.addColorStop(0.5, 'rgba(233, 213, 255, 0.22)');
+      mist.addColorStop(1.0, 'rgba(255, 241, 184, 0.14)');
+      g.fillStyle = mist;
+      g.fillRect(0, 145, 512, 80);
+
+      // Retro Y2K sun disc
+      const sunGrad = g.createLinearGradient(0, 54, 0, 154);
+      sunGrad.addColorStop(0.0, '#fff1b8');
+      sunGrad.addColorStop(0.55, '#ff6eb4');
+      sunGrad.addColorStop(1.0, '#4efce0');
+      g.fillStyle = sunGrad;
+      g.beginPath();
+      g.arc(256, 104, 48, 0, Math.PI * 2);
+      g.fill();
+
+      g.fillStyle = midCol;
+      for (let y = 114; y < 154; y += 8) {
+        g.fillRect(200, y, 112, 3);
+      }
+
+      // Starry sparkles in sky
+      for (let i = 0; i < 150; i++) {
+        const sx = (i * 67) % 512;
+        const sy = (i * 31) % 105;
+        g.fillStyle = i % 2 === 0 ? 'rgba(255, 241, 184, 0.88)' : 'rgba(78, 252, 224, 0.75)';
+        g.fillRect(sx, sy, 2, 2);
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createCheckGridTexture(cellA, cellB, lineCol, starCol) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      const tile = 64;
+      for (let y = 0; y < 256; y += tile) {
+        for (let x = 0; x < 256; x += tile) {
+          const even = ((x + y) / tile) % 2 === 0;
+          g.fillStyle = even ? cellA : cellB;
+          g.fillRect(x, y, tile, tile);
+
+          g.strokeStyle = lineCol;
+          g.lineWidth = 2;
+          g.strokeRect(x + 1, y + 1, tile - 2, tile - 2);
+
+          // Tiny 4-point star sparkle
+          g.fillStyle = starCol;
+          g.beginPath();
+          g.arc(x + tile * 0.5, y + tile * 0.5, 3, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createSkateDeckTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 256;
+      const g = c.getContext('2d');
+      const grad = g.createLinearGradient(0, 0, 128, 256);
+      grad.addColorStop(0.0, '#4efce0');
+      grad.addColorStop(0.5, '#ff6eb4');
+      grad.addColorStop(1.0, '#d8ff3b');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 128, 256);
+
+      g.strokeStyle = '#fff1b8';
+      g.lineWidth = 5;
+      g.strokeRect(10, 10, 108, 236);
+      return new THREE.CanvasTexture(c);
+    }
+
+    const skyMat = new THREE.MeshBasicMaterial({
+      map: createSkyTexture(COURSES[0].skyTop, COURSES[0].skyMid, COURSES[0].skyBot),
+      side: THREE.BackSide,
+      fog: false
+    });
+    const skyDome = new THREE.Mesh(new THREE.SphereGeometry(205, 28, 18), skyMat);
+    scene.add(skyDome);
+
+    // Floating Y2K Disco Balls & Star Props
+    const propsGroup = new THREE.Group();
+    scene.add(propsGroup);
+    const floatingProps = [];
+    const discoMat = new THREE.MeshStandardMaterial({ color: 0xfff1b8, emissive: 0xff6eb4, emissiveIntensity: 0.35, roughness: 0.15, metalness: 0.9 });
+    const discoWireMat = new THREE.MeshBasicMaterial({ color: 0x4efce0, wireframe: true, transparent: true, opacity: 0.55 });
+    const starPropMat = new THREE.MeshStandardMaterial({ color: 0xd8ff3b, emissive: 0xd8ff3b, emissiveIntensity: 0.45, roughness: 0.25, metalness: 0.6 });
+
+    for (let i = 0; i < 18; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const pg = new THREE.Group();
+      const isDisco = i % 2 === 0;
+      if (isDisco) {
+        const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(2.6 + (i % 3) * 0.8, 1), discoMat);
+        const facetRing = new THREE.Mesh(new THREE.TorusGeometry(3.2 + (i % 3) * 0.7, 0.16, 6, 20), discoWireMat);
+        facetRing.rotation.x = Math.PI / 3;
+        pg.add(ball, facetRing);
+      } else {
+        const stA = new THREE.Mesh(new THREE.OctahedronGeometry(2.4 + (i % 2) * 0.9, 0), starPropMat);
+        const stB = new THREE.Mesh(new THREE.OctahedronGeometry(2.4 + (i % 2) * 0.9, 0), discoWireMat);
+        stB.rotation.z = Math.PI / 4;
+        pg.add(stA, stB);
+      }
+      const bx = side * (20 + ((i * 11) % 30));
+      const by = -4 + ((i * 6) % 20);
+      const bz = -22 - i * 26;
+      pg.position.set(bx, by, bz);
+      propsGroup.add(pg);
+      floatingProps.push({ group: pg, baseY: by, phase: i * 0.75, spin: 0.45 + (i % 3) * 0.18 });
+    }
+
+    const trackGroup = new THREE.Group();
+    scene.add(trackGroup);
+
+    // Custom 3D Skate-Deck / Holographic Skater Rig
+    const DECK_HEIGHT = 0.24;
+    const skaterRoot = new THREE.Group();
+    skaterRoot.position.set(0, DECK_HEIGHT, 0);
+    scene.add(skaterRoot);
+
+    const skaterSpinGroup = new THREE.Group();
+    skaterRoot.add(skaterSpinGroup);
+
+    const deckGroup = new THREE.Group();
+    deckGroup.castShadow = true;
+    skaterSpinGroup.add(deckGroup);
+
+    const boardMat = new THREE.MeshStandardMaterial({
+      map: createSkateDeckTexture(),
+      color: 0xffffff,
+      emissive: COURSES[0].boardEmissive,
+      emissiveIntensity: 0.28,
+      roughness: 0.22,
+      metalness: 0.5
+    });
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.08, 2.15), boardMat);
+    plank.position.y = 0.16;
+    plank.castShadow = true;
+
+    const noseLip = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.07, 0.36), boardMat);
+    noseLip.position.set(0, 0.22, -1.16);
+    noseLip.rotation.x = 0.32;
+
+    const tailLip = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.07, 0.36), boardMat);
+    tailLip.position.set(0, 0.22, 1.16);
+    tailLip.rotation.x = -0.32;
+
+    const glowMat = new THREE.MeshBasicMaterial({
+      color: COURSES[0].glowHex,
+      transparent: true,
+      opacity: 0.75,
+      side: THREE.DoubleSide
+    });
+    const glowPad = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 2.05), glowMat);
+    glowPad.rotation.x = Math.PI / 2;
+    glowPad.position.y = 0.05;
+
+    const wheelMat = new THREE.MeshStandardMaterial({
+      color: COURSES[0].wheelHex,
+      emissive: COURSES[0].wheelHex,
+      emissiveIntensity: 0.38,
+      roughness: 0.2,
+      metalness: 0.72
+    });
+    const wheelGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.08, 12);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const wheels = [];
+    [[-0.37, 0.11, -0.68], [0.37, 0.11, -0.68], [-0.37, 0.11, 0.68], [0.37, 0.11, 0.68]].forEach(([wx, wy, wz]) => {
+      const w = new THREE.Mesh(wheelGeo, wheelMat);
+      w.position.set(wx, wy, wz);
+      deckGroup.add(w);
+      wheels.push(w);
+    });
+    deckGroup.add(plank, noseLip, tailLip, glowPad);
+
+    // Holographic / Stylized Rider Figure
+    const riderGroup = new THREE.Group();
+    riderGroup.position.set(0, 0.2, 0);
+    riderGroup.rotation.y = Math.PI * 0.4;
+
+    const holoBodyMat = new THREE.MeshStandardMaterial({
+      color: COURSES[0].jacketHex,
+      emissive: COURSES[0].jacketHex,
+      emissiveIntensity: 0.25,
+      transparent: true,
+      opacity: 0.88,
+      roughness: 0.25,
+      metalness: 0.6
+    });
+    const holoLegMat = new THREE.MeshStandardMaterial({
+      color: 0xc084fc,
+      emissive: 0x7e22ce,
+      emissiveIntensity: 0.25,
+      transparent: true,
+      opacity: 0.85,
+      roughness: 0.35,
+      metalness: 0.5
+    });
+    const visorMat = new THREE.MeshBasicMaterial({ color: 0xfff1b8 });
+    const scarfMat = new THREE.MeshBasicMaterial({ color: COURSES[0].scarfHex });
+
+    const rLegL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.62, 0.18), holoLegMat);
+    rLegL.position.set(-0.15, 0.31, -0.26);
+    const rLegR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.62, 0.18), holoLegMat);
+    rLegR.position.set(0.15, 0.31, 0.26);
+
+    const rTorso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.64, 0.28), holoBodyMat);
+    rTorso.position.set(0, 0.92, 0);
+    rTorso.castShadow = true;
+
+    const rScarf = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.11, 0.34), scarfMat);
+    rScarf.position.set(0, 1.24, 0.02);
+
+    const rArmL = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.48, 0.13), holoBodyMat);
+    rArmL.position.set(-0.34, 0.95, 0.12);
+    rArmL.rotation.set(0.3, 0, 0.55);
+
+    const rArmR = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.48, 0.13), holoBodyMat);
+    rArmR.position.set(0.34, 0.95, -0.12);
+    rArmR.rotation.set(-0.3, 0, -0.55);
+
+    const rHead = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), holoBodyMat);
+    rHead.position.set(0, 1.52, 0);
+    const rVisor = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.09, 0.14), visorMat);
+    rVisor.position.set(0, 1.54, -0.18);
+
+    riderGroup.add(rLegL, rLegR, rTorso, rScarf, rArmL, rArmR, rHead, rVisor);
+    skaterSpinGroup.add(riderGroup);
+
+    boardUnderLight.position.set(0, 0.6, 0);
+    skaterRoot.add(boardUnderLight);
+
+    // Spark / Trail Particles
+    const trailGroup = new THREE.Group();
+    scene.add(trailGroup);
+    const sparks = [];
+    const sparkGeo = new THREE.OctahedronGeometry(0.18, 0);
+
+    function spawnSparks(x, y, z, colorHex, count = 8) {
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.92 });
+        const m = new THREE.Mesh(sparkGeo, mat);
+        m.position.set(x, y, z);
+        trailGroup.add(m);
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 2.5 + Math.random() * 5.2;
+        sparks.push({
+          mesh: m,
+          vx: Math.cos(ang) * spd,
+          vy: 1.8 + Math.random() * 4.5,
+          vz: Math.sin(ang) * spd,
+          life: 0.34 + Math.random() * 0.16,
+          maxLife: 0.5
+        });
+      }
+    }
+
+    // =========================================================================
+    // 3. COURSE BUILDER (DECKS, GRIND RAILS, LAUNCH/BOOST PADS, SPIN HAZARDS)
+    // =========================================================================
+    const decks = [];
+    const rails = [];
+    const pads = [];
+    const charms = [];
+    const hazards = [];
+    const parkArches = [];
+    let finishPortal = null;
+
+    const deckMat = new THREE.MeshStandardMaterial({
+      map: createCheckGridTexture('#351c69', '#24124d', 'rgba(255, 110, 180, 0.32)', 'rgba(255, 241, 184, 0.72)'),
+      color: COURSES[0].deckTint,
+      emissive: COURSES[0].deckEmissive,
+      emissiveIntensity: 0.42,
+      roughness: 0.34,
+      metalness: 0.48
+    });
+    const trimMat = new THREE.MeshBasicMaterial({ color: COURSES[0].trimHex });
+    const railMat = new THREE.MeshStandardMaterial({
+      color: COURSES[0].railHex,
+      emissive: COURSES[0].railHex,
+      emissiveIntensity: 0.48,
+      roughness: 0.18,
+      metalness: 0.85
+    });
+    const rampMat = new THREE.MeshStandardMaterial({
+      color: COURSES[0].rampHex,
+      emissive: COURSES[0].rampHex,
+      emissiveIntensity: 0.36,
+      roughness: 0.25,
+      metalness: 0.55
+    });
+    const boostMat = new THREE.MeshStandardMaterial({
+      color: COURSES[0].boostHex,
+      emissive: COURSES[0].boostHex,
+      emissiveIntensity: 0.42,
+      roughness: 0.22,
+      metalness: 0.65
+    });
+    const charmMat = new THREE.MeshStandardMaterial({
+      color: COURSES[0].charmHex,
+      emissive: COURSES[0].charmHex,
+      emissiveIntensity: 0.65,
+      roughness: 0.15,
+      metalness: 0.75
+    });
+    const hazardMat = new THREE.MeshStandardMaterial({
+      color: COURSES[0].hazardHex,
+      emissive: COURSES[0].hazardEmissive,
+      emissiveIntensity: 0.45,
+      roughness: 0.3,
+      metalness: 0.58
+    });
+    const gateMat = new THREE.MeshBasicMaterial({
+      color: COURSES[0].gateHex,
+      transparent: true,
+      opacity: 0.8,
+      side: THREE.DoubleSide
+    });
+    const postMat = new THREE.MeshStandardMaterial({
+      color: 0x3b1d78,
+      emissive: 0x581c87,
+      emissiveIntensity: 0.32,
+      roughness: 0.32,
+      metalness: 0.78
+    });
+
+    function clearCourse() {
+      while (trackGroup.children.length > 0) trackGroup.remove(trackGroup.children[0]);
+      decks.length = 0;
+      rails.length = 0;
+      pads.length = 0;
+      charms.length = 0;
+      hazards.length = 0;
+      parkArches.length = 0;
+      finishPortal = null;
+    }
+
+    function addDeck(cx, yTop, cz, w, d, thick = 1.6) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, thick, d), deckMat);
+      m.position.set(cx, yTop - thick / 2, cz);
+      m.receiveShadow = true;
+      trackGroup.add(m);
+
+      const bL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, d), trimMat);
+      bL.position.set(cx - w / 2 + 0.11, yTop + 0.08, cz);
+      const bR = bL.clone();
+      bR.position.x = cx + w / 2 - 0.11;
+      trackGroup.add(bL, bR);
+
+      decks.push({
+        minX: cx - w / 2,
+        maxX: cx + w / 2,
+        minZ: cz - d / 2,
+        maxZ: cz + d / 2,
+        yTop
+      });
+    }
+
+    function addGrindRail(x, yTop, zCenter, length, railH = 0.85) {
+      const rg = new THREE.Group();
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, length, 10), railMat);
+      bar.rotation.x = Math.PI / 2;
+      bar.position.set(x, yTop + railH, zCenter);
+      bar.castShadow = true;
+      rg.add(bar);
+
+      const pGeo = new THREE.CylinderGeometry(0.08, 0.1, railH, 8);
+      const count = Math.max(2, Math.floor(length / 5.5) + 1);
+      for (let i = 0; i < count; i++) {
+        const pz0 = zCenter - length / 2 + (i / (count - 1)) * length;
+        const post = new THREE.Mesh(pGeo, postMat);
+        post.position.set(x, yTop + railH * 0.5, pz0);
+        rg.add(post);
+      }
+      trackGroup.add(rg);
+      rails.push({
+        x,
+        minZ: zCenter - length / 2,
+        maxZ: zCenter + length / 2,
+        railY: yTop + railH,
+        halfW: 0.74
+      });
+    }
+
+    function addPad(x, yTop, z, kind) {
+      const mat = kind === 'boost' ? boostMat : rampMat;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.26, 2.8), mat);
+      m.position.set(x, yTop + 0.13, z);
+      m.receiveShadow = true;
+      const chev = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.08, 1.35), trimMat);
+      chev.position.set(x, yTop + 0.27, z);
+      chev.rotation.y = Math.PI / 4;
+      trackGroup.add(m, chev);
+      pads.push({ x, z, yTop, w: 2.5, d: 2.8, kind, cd: 0 });
+    }
+
+    function addCharmRow(x, y, zStart, count, spacing = 3.2) {
+      const geo = new THREE.OctahedronGeometry(0.54, 0);
+      const ringGeo = new THREE.TorusGeometry(0.75, 0.04, 6, 16);
+      for (let i = 0; i < count; i++) {
+        const cm = new THREE.Mesh(geo, charmMat);
+        cm.castShadow = true;
+        const cz0 = zStart - i * spacing;
+        cm.position.set(x, y, cz0);
+        const halo = new THREE.Mesh(ringGeo, trimMat);
+        halo.rotation.x = Math.PI / 2;
+        cm.add(halo);
+        trackGroup.add(cm);
+        charms.push({ mesh: cm, x, y, z: cz0, collected: false, phase: i * 0.5 });
+      }
+    }
+
+    function addSpinHazard(x, yTop, z, w = 2.4, h = 1.85, d = 2.1, spinSpeed = 1.6) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hazardMat);
+      m.position.set(x, yTop + h / 2, z);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.14, d + 0.1), trimMat);
+      cap.position.y = h * 0.5 - 0.07;
+      m.add(cap);
+      trackGroup.add(m);
+      hazards.push({
+        mesh: m, x, y: yTop + h / 2, z,
+        w, h, d, spinSpeed, nearMissed: false
+      });
+    }
+
+    function addSkateArch(cx, yTop, z, width) {
+      const ag = new THREE.Group();
+      const halfSpan = width * 0.5 + 1.4;
+      const pGeo = new THREE.BoxGeometry(0.8, 7.0, 0.8);
+      const pL = new THREE.Mesh(pGeo, postMat);
+      pL.position.set(cx - halfSpan, yTop + 2.7, z);
+      const pR = new THREE.Mesh(pGeo, postMat);
+      pR.position.set(cx + halfSpan, yTop + 2.7, z);
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(halfSpan * 2 + 0.8, 0.42, 0.85), trimMat);
+      topBar.position.set(cx, yTop + 6.1, z);
+      ag.add(pL, pR, topBar);
+      trackGroup.add(ag);
+      parkArches.push({ mesh: topBar, baseY: yTop + 6.1, phase: Math.abs(z) * 0.025 });
+    }
+
+    function addFinishPortal(z, yTop = 0) {
+      const fg = new THREE.Group();
+      fg.position.set(0, yTop, z);
+      const ringA = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.25, 12, 36), gateMat);
+      ringA.position.y = 3.2;
+      const ringB = new THREE.Mesh(new THREE.TorusGeometry(3.5, 0.1, 8, 28), trimMat);
+      ringB.position.y = 3.2;
+      fg.add(ringA, ringB);
+      trackGroup.add(fg);
+      finishPortal = { group: fg, z };
+    }
+
+    function seededRand(seed) {
+      let s = (seed % 2147483647) || 77713;
+      if (s < 0) s += 2147483647;
+      return () => {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+    }
+
+    function buildCourse(courseIdx, loopNum = 0) {
+      clearCourse();
+      const cObj = COURSES[courseIdx] || COURSES[0];
+      const rng = seededRand((courseIdx + 1) * 104729 + loopNum * 91807);
+      const loopBoost = courseIdx === 3 ? 1 + loopNum * 0.15 : 1;
+
+      addDeck(0, 0, -24, 11.2, 52);
+      addSkateArch(0, 0, -18, 11.2);
+      addGrindRail(0, 0, -24, 15, 0.85);
+      addCharmRow(0, 1.55, -17, 4, 3.3);
+
+      let zPos = -50;
+      let curY = 0;
+      const endZ = -cObj.length;
+      const lanes = [-3.4, 0, 3.4];
+      let sec = 0;
+
+      while (zPos > endZ - 26) {
+        const r = rng();
+        const segLen = 22 + Math.floor(rng() * 14);
+        const midZ = zPos - segLen / 2;
+        sec++;
+
+        if (r < 0.25) {
+          // Twin grind rails
+          addDeck(-3.4, curY, midZ, 4.5, segLen);
+          addDeck(3.4, curY, midZ, 4.5, segLen);
+          addGrindRail(-3.4, curY, midZ, Math.min(16, segLen - 5), 0.85);
+          addGrindRail(3.4, curY, midZ, Math.min(16, segLen - 5), 0.85);
+          if (sec % 2 === 0) addSkateArch(0, curY, midZ, 11.2);
+          addCharmRow(-3.4, curY + 1.6, zPos - 3, 3, 3.4);
+          addCharmRow(3.4, curY + 1.6, zPos - 3, 3, 3.4);
+          if (rng() < Math.min(0.85, 0.55 * loopBoost)) {
+            const side = rng() < 0.5 ? -3.4 : 3.4;
+            addSpinHazard(side, curY, midZ + 4, 2.2, 1.8, 2.0, 1.8);
+          }
+          zPos -= segLen;
+        } else if (r < 0.48) {
+          // Ollie gap + launch ramp
+          const gap = 6.2 + (courseIdx >= 1 ? 1.1 : 0);
+          if (rng() < 0.7) {
+            addPad(lanes[Math.floor(rng() * 3)], curY, zPos - 2.2, 'launch');
+          }
+          zPos -= gap;
+          const nextY = (courseIdx >= 1 && rng() < 0.35) ? Math.min(2.2, curY + 1.1) : curY;
+          addDeck(0, nextY, zPos - segLen / 2, 10.8, segLen);
+          if (sec % 2 === 0) addSkateArch(0, nextY, zPos - segLen / 2, 10.8);
+          addCharmRow(lanes[Math.floor(rng() * 3)], nextY + 1.6, zPos - 4, 3, 3.2);
+          curY = nextY;
+          zPos -= segLen;
+        } else if (r < 0.72) {
+          // Center rail + turbo boost strip + spinning block
+          addDeck(0, curY, midZ, 11.2, segLen);
+          addGrindRail(0, curY, zPos - segLen * 0.32, 11, 0.85);
+          if (sec % 2 === 0) addSkateArch(0, curY, midZ, 11.2);
+          addPad(lanes[Math.floor(rng() * 3)], curY, zPos - segLen * 0.65, 'boost');
+          addSpinHazard(lanes[Math.floor(rng() * 3)], curY, zPos - segLen * 0.84, 2.4, 1.85, 2.1, 2.2);
+          addCharmRow(0, curY + 1.6, zPos - 3, 4, 3.1);
+          zPos -= segLen;
+        } else {
+          // Trick jump combo + twin hazards
+          addDeck(0, curY, midZ, 10.8, segLen);
+          if (sec % 2 === 0) addSkateArch(0, curY, midZ, 10.8);
+          const lane = lanes[Math.floor(rng() * 3)];
+          addPad(lane, curY, zPos - 6, 'launch');
+          addCharmRow(lane, curY + 2.8, zPos - 10, 3, 2.8);
+          addSpinHazard(-3.2, curY, zPos - segLen * 0.72, 2.3, 1.85, 2.0, 1.9);
+          addSpinHazard(3.2, curY, zPos - segLen * 0.86, 2.3, 1.85, 2.0, -1.9);
+          zPos -= segLen;
+        }
+      }
+
+      addDeck(0, curY, endZ - 14, 12.0, 28);
+      addFinishPortal(endZ - 8, curY);
+    }
+
+    // =========================================================================
+    // 4. GAME STATE, LOCALSTORAGE BEST SCORE, HUD & CONTROLS
+    // =========================================================================
+    let gameState = 'MENU';
+    let activeCourseIdx = 0;
+    let loopCount = 0;
+
+    let px = 0, py = DECK_HEIGHT, pz = 0;
+    let vx = 0, vy = 0, speed = 23.0;
+    let grounded = true;
+    let grinding = false;
+    let grindTickAcc = 0;
+    let coyoteTimer = 0;
+    let jumpBufferTimer = 0;
+    let boostTimer = 0;
+
+    let sx = 1, sy = 1, sz = 1;
+    let flipTarget = 0;
+    let spinTarget = 0;
+    let trickCd = 0;
+    let airTrickStreak = 0;
+    let lastJumpTapTime = 0;
+
+    let score = 0;
+    let mult = 1.0;
+    let runTopMult = 1.0;
+    let multDecayTimer = 0;
+    let vibe = 25;
+    let toastTimer = 0;
+    let shakeAmt = 0;
+    let simTime = 0;
+
+    const SAVE_KEY = 'vibe_check_3000_best_v1';
+    let savedScores = [
+      { best: 0, topMult: 1.0 },
+      { best: 0, topMult: 1.0 },
+      { best: 0, topMult: 1.0 },
+      { best: 0, topMult: 1.0 }
+    ];
+
+    try {
+      const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+      if (Array.isArray(raw) && raw.length === 4) {
+        savedScores = raw.map(item => ({
+          best: Math.max(0, parseInt(item && item.best, 10) || 0),
+          topMult: Math.max(1.0, parseFloat(item && item.topMult) || 1.0)
+        }));
+      }
+    } catch (err) {}
+
+    function persistBest(idx, curScore, curMult) {
+      const entry = savedScores[idx] || { best: 0, topMult: 1.0 };
+      if (Math.floor(curScore) > entry.best) entry.best = Math.floor(curScore);
+      if (curMult > entry.topMult) entry.topMult = Number(curMult.toFixed(1));
+      savedScores[idx] = entry;
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(savedScores)); } catch (err) {}
+      document.getElementById('hud-best').textContent = entry.best;
+    }
+
+    function showToast(text, colorCls = 'text-lime-300') {
+      const box = document.getElementById('trick-toast');
+      const lbl = document.getElementById('trick-toast-text');
+      lbl.textContent = text;
+      lbl.className = `font-orbitron text-xs sm:text-base font-black tracking-[0.22em] ${colorCls} bg-slate-950/85 border border-pink-400/45 px-4 py-1.5 rounded-full shadow-lg`;
+      box.classList.remove('opacity-0', 'scale-95');
+      box.classList.add('opacity-100', 'scale-100');
+      toastTimer = 1.05;
+    }
+
+    function flashScreen() {
+      const fl = document.getElementById('screen-flash');
+      fl.style.opacity = '0.88';
+      setTimeout(() => { fl.style.opacity = '0'; }, 95);
+    }
+
+    function addHype(deltaMult, vibeDelta) {
+      mult = Math.min(5.0, Number((mult + deltaMult).toFixed(1)));
+      if (mult > runTopMult) runTopMult = mult;
+      multDecayTimer = 2.8;
+      vibe = Math.max(5, Math.min(100, vibe + vibeDelta));
+    }
+
+    function applyCoursePalette(idx) {
+      activeCourseIdx = idx;
+      const baseC = COURSES[idx] || COURSES[0];
+      const c = idx === 3 ? Object.assign({}, baseC, LOOP_THEMES[loopCount % LOOP_THEMES.length]) : baseC;
+
+      scene.background = new THREE.Color(c.fogHex);
+      scene.fog = new THREE.FogExp2(c.fogHex, c.fogDensity);
+      skyMat.map = createSkyTexture(c.skyTop, c.skyMid, c.skyBot);
+      skyMat.needsUpdate = true;
+
+      hemiLight.color.setHex(c.hemiSky);
+      hemiLight.groundColor.setHex(c.hemiGround);
+      dirLight.color.setHex(c.sunHex);
+
+      const tIdx = idx === 3 ? (loopCount % 3) : idx;
+      const cellA = ['#351c69', '#49195c', '#18245c'][tIdx];
+      const cellB = ['#24124d', '#311145', '#101942'][tIdx];
+      const lineCol = ['rgba(255, 110, 180, 0.34)', 'rgba(216, 255, 59, 0.32)', 'rgba(78, 252, 224, 0.34)'][tIdx];
+      const starCol = ['rgba(255, 241, 184, 0.78)', 'rgba(78, 252, 224, 0.78)', 'rgba(255, 110, 180, 0.78)'][tIdx];
+
+      deckMat.map = createCheckGridTexture(cellA, cellB, lineCol, starCol);
+      deckMat.map.needsUpdate = true;
+      deckMat.color.setHex(c.deckTint);
+      deckMat.emissive.setHex(c.deckEmissive);
+      trimMat.color.setHex(c.trimHex);
+      railMat.color.setHex(c.railHex);
+      railMat.emissive.setHex(c.railHex);
+      rampMat.color.setHex(c.rampHex);
+      rampMat.emissive.setHex(c.rampHex);
+      boostMat.color.setHex(c.boostHex);
+      boostMat.emissive.setHex(c.boostHex);
+      charmMat.color.setHex(c.charmHex);
+      charmMat.emissive.setHex(c.charmHex);
+      hazardMat.color.setHex(c.hazardHex);
+      hazardMat.emissive.setHex(c.hazardEmissive);
+      gateMat.color.setHex(c.gateHex);
+
+      boardMat.emissive.setHex(c.boardEmissive);
+      glowMat.color.setHex(c.glowHex);
+      wheelMat.color.setHex(c.wheelHex);
+      wheelMat.emissive.setHex(c.wheelHex);
+      holoBodyMat.color.setHex(c.jacketHex);
+      holoBodyMat.emissive.setHex(c.jacketHex);
+      scarfMat.color.setHex(c.scarfHex);
+      boardUnderLight.color.setHex(c.glowHex);
+
+      audio.setCourseTempo(baseC);
+      document.getElementById('hud-course-tag').textContent = idx === 3 ? `LOOP ${loopCount + 1}` : baseC.tag;
+      document.getElementById('hud-course-name').textContent = idx === 3 ? `Endless // ${c.name}` : baseC.name;
+      document.getElementById('hud-best').textContent = (savedScores[idx] && savedScores[idx].best) || 0;
+    }
+
+    function selectCourse(idx) {
+      document.querySelectorAll('.course-pill').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.course, 10) === idx);
+      });
+      if (gameState !== 'PLAYING') {
+        loopCount = 0;
+        applyCoursePalette(idx);
+        buildCourse(idx, 0);
+        resetPlayerState();
+      }
+    }
+
+    function resetPlayerState() {
+      const cObj = COURSES[activeCourseIdx] || COURSES[0];
+      px = 0;
+      py = DECK_HEIGHT;
+      pz = 0;
+      vx = 0;
+      vy = 0;
+      speed = cObj.baseSpeed + (activeCourseIdx === 3 ? loopCount * 2.2 : 0);
+      grounded = true;
+      grinding = false;
+      grindTickAcc = 0;
+      coyoteTimer = 0.12;
+      jumpBufferTimer = 0;
+      boostTimer = 0;
+      sx = 1; sy = 1; sz = 1;
+      flipTarget = 0;
+      spinTarget = 0;
+      trickCd = 0;
+      airTrickStreak = 0;
+      skaterRoot.position.set(px, py, pz);
+      skaterRoot.scale.set(1, 1, 1);
+      skaterSpinGroup.rotation.set(0, 0, 0);
+      deckGroup.rotation.set(0, 0, 0);
+    }
+
+    function startCourse(idx = activeCourseIdx) {
+      audio.init();
+      activeCourseIdx = idx;
+      loopCount = 0;
+      score = 0;
+      mult = 1.0;
+      runTopMult = 1.0;
+      multDecayTimer = 0;
+      vibe = 25;
+      applyCoursePalette(activeCourseIdx);
+      buildCourse(activeCourseIdx, 0);
+      resetPlayerState();
+      gameState = 'PLAYING';
+      document.getElementById('overlay').classList.add('hidden');
+      document.getElementById('restart-btn').classList.add('hidden');
+      document.getElementById('summary-box').classList.add('hidden');
+      audio.start();
+    }
+
+    function showScreen(mode) {
+      gameState = mode;
+      audio.stop();
+      const overlay = document.getElementById('overlay');
+      const kicker = document.getElementById('ov-kicker');
+      const title = document.getElementById('ov-title');
+      const sub = document.getElementById('ov-sub');
+      const pri = document.getElementById('primary-btn');
+      const rst = document.getElementById('restart-btn');
+      const sum = document.getElementById('summary-box');
+
+      const st = savedScores[activeCourseIdx] || { best: 0, topMult: 1.0 };
+      document.getElementById('sum-score').textContent = Math.floor(score);
+      document.getElementById('sum-best').textContent = st.best;
+      document.getElementById('sum-mult').textContent = `${Math.max(runTopMult, st.topMult).toFixed(1)}x`;
+
+      if (mode === 'PAUSED') {
+        kicker.textContent = 'RUN PAUSED';
+        title.textContent = 'PAUSED';
+        sub.textContent = 'Switch courses in the lower dock or drop right back in.';
+        pri.textContent = 'RESUME';
+        rst.classList.remove('hidden');
+        sum.classList.remove('hidden');
+        sum.classList.add('grid');
+      } else if (mode === 'BAIL') {
+        kicker.textContent = 'CLEAN WIPEOUT';
+        title.textContent = 'BAIL OUT';
+        sub.textContent = 'Press R for an instant drop-in or try another vibe course below.';
+        pri.textContent = 'DROP IN AGAIN';
+        rst.classList.remove('hidden');
+        sum.classList.remove('hidden');
+        sum.classList.add('grid');
+      } else if (mode === 'CLEAR') {
+        kicker.textContent = 'COURSE CLEARED';
+        title.textContent = `${COURSES[activeCourseIdx].name.toUpperCase()} CLEAR`;
+        sub.textContent = 'Stoked! Move up to the next vibe course or push your multiplier higher.';
+        pri.textContent = activeCourseIdx < 2 ? `NEXT: ${COURSES[activeCourseIdx + 1].tag}` : 'ENDLESS LOOP';
+        rst.classList.remove('hidden');
+        sum.classList.remove('hidden');
+        sum.classList.add('grid');
+      }
+
+      overlay.classList.remove('hidden');
+    }
+
+    function finishRun(reason) {
+      if (gameState !== 'PLAYING') return;
+      persistBest(activeCourseIdx, score, runTopMult);
+      if (reason === 'clear') {
+        score += 650;
+        persistBest(activeCourseIdx, score, runTopMult);
+        audio.clear();
+        showScreen('CLEAR');
+      } else {
+        shakeAmt = 0.78;
+        flashScreen();
+        audio.bail();
+        showScreen('BAIL');
+      }
+    }
+
+    // Input & Trick Handlers
+    const keysDown = {};
+    let dragSteer = 0;
+    let activePointerId = null;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let dragDist = 0;
+
+    function triggerOllieInput() {
+      const nowMs = performance.now();
+      const doubleTap = (nowMs - lastJumpTapTime) < 280;
+      lastJumpTapTime = nowMs;
+      if (!grounded && !grinding && doubleTap) {
+        triggerTrick(airTrickStreak % 2 === 1);
+      } else {
+        jumpBufferTimer = 0.14;
+      }
+    }
+
+    function attemptOllieExecution() {
+      if (jumpBufferTimer > 0 && (grounded || grinding || coyoteTimer > 0)) {
+        vy = grinding ? 12.2 : 11.4;
+        grounded = false;
+        grinding = false;
+        coyoteTimer = 0;
+        jumpBufferTimer = 0;
+        airTrickStreak = 0;
+        sx = 0.8; sy = 1.25; sz = 0.8;
+        spawnSparks(px, py - 0.1, pz, COURSES[activeCourseIdx].glowHex, 7);
+        audio.ollie();
+      }
+    }
+
+    function triggerTrick(isSpin) {
+      if (gameState !== 'PLAYING' || grounded || grinding || trickCd > 0) return;
+      trickCd = 0.24;
+      airTrickStreak++;
+      if (isSpin) spinTarget += Math.PI * 2;
+      else flipTarget += Math.PI * 2;
+
+      addHype(0.2, 10);
+      const pts = Math.round((isSpin ? 220 : 180) * mult);
+      score += pts;
+      const tag = airTrickStreak > 1
+        ? `${isSpin ? '720 SPIN' : 'DOUBLE FLIP'} +${pts}`
+        : `${isSpin ? '360 SPIN' : 'KICKFLIP'} +${pts}`;
+      showToast(tag, isSpin ? 'text-lime-300' : 'text-cyan-300');
+      spawnSparks(px, py + 0.3, pz, isSpin ? 0xd8ff3b : 0x4efce0, 10);
+      audio.trick(mult, isSpin);
+    }
+
+    function toggleMuteState() {
+      audio.init();
+      audio.setMuted(!audio.muted);
+      document.getElementById('mute-btn').textContent = audio.muted ? 'AUDIO: OFF' : 'AUDIO: ON';
+    }
+
+    window.addEventListener('keydown', e => {
+      keysDown[e.code] = true;
+      if (gameState === 'PLAYING') {
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+          if (e.code === 'Space' || e.code === 'ArrowUp') e.preventDefault();
+          triggerOllieInput();
+        }
+        if (e.code === 'KeyE') triggerTrick(false);
+        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerTrick(true);
+        if (e.code === 'KeyR') startCourse(activeCourseIdx);
+      } else if (e.code === 'KeyR' && (gameState === 'PAUSED' || gameState === 'BAIL' || gameState === 'CLEAR')) {
+        startCourse(activeCourseIdx);
+      }
+
+      if (e.code === 'KeyM') toggleMuteState();
+      if (e.code === 'KeyP' || e.code === 'Escape') {
+        if (gameState === 'PLAYING') showScreen('PAUSED');
+        else if (gameState === 'PAUSED') {
+          gameState = 'PLAYING';
+          document.getElementById('overlay').classList.add('hidden');
+          audio.start();
+        }
+      }
+    });
+
+    window.addEventListener('keyup', e => {
+      keysDown[e.code] = false;
+    });
+
+    canvas.addEventListener('pointerdown', e => {
+      if (gameState !== 'PLAYING') return;
+      audio.init();
+      activePointerId = e.pointerId;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      dragDist = 0;
+    });
+
+    window.addEventListener('pointermove', e => {
+      if (activePointerId === null || e.pointerId !== activePointerId || gameState !== 'PLAYING') return;
+      const dx = e.clientX - dragStartX;
+      const dy = e.clientY - dragStartY;
+      dragDist = Math.max(dragDist, Math.hypot(dx, dy));
+      dragSteer = Math.max(-1, Math.min(1, dx / 70));
+    });
+
+    function releasePointer(e) {
+      if (activePointerId === null || (e && e.pointerId !== activePointerId)) return;
+      if (gameState === 'PLAYING' && dragDist < 14) {
+        if (!grounded && !grinding) triggerTrick(airTrickStreak % 2 === 1);
+        else triggerOllieInput();
+      }
+      activePointerId = null;
+      dragSteer = 0;
+    }
+
+    window.addEventListener('pointerup', releasePointer);
+    window.addEventListener('pointercancel', releasePointer);
+
+    document.getElementById('ui-jump-btn').addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      audio.init();
+      if (gameState === 'PLAYING') triggerOllieInput();
+    });
+
+    document.getElementById('ui-trick-btn').addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      audio.init();
+      if (gameState === 'PLAYING') triggerTrick(airTrickStreak % 2 === 1);
+    });
+
+    document.querySelectorAll('.course-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.course, 10) || 0;
+        selectCourse(idx);
+      });
+    });
+
+    document.getElementById('primary-btn').addEventListener('click', () => {
+      if (gameState === 'PAUSED') {
+        gameState = 'PLAYING';
+        document.getElementById('overlay').classList.add('hidden');
+        audio.start();
+      } else if (gameState === 'CLEAR') {
+        const nextCourse = activeCourseIdx < 2 ? activeCourseIdx + 1 : 3;
+        selectCourse(nextCourse);
+        startCourse(nextCourse);
+      } else {
+        startCourse(activeCourseIdx);
+      }
+    });
+
+    document.getElementById('restart-btn').addEventListener('click', () => {
+      startCourse(activeCourseIdx);
+    });
+
+    document.getElementById('pause-btn').addEventListener('click', () => {
+      if (gameState === 'PLAYING') showScreen('PAUSED');
+      else if (gameState === 'PAUSED') {
+        gameState = 'PLAYING';
+        document.getElementById('overlay').classList.add('hidden');
+        audio.start();
+      }
+    });
+
+    document.getElementById('mute-btn').addEventListener('click', toggleMuteState);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 5. MAIN ANIMATION & PHYSICS LOOP
+    // =========================================================================
+    applyCoursePalette(0);
+    buildCourse(0, 0);
+    resetPlayerState();
+
+    let prevNow = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - prevNow) / 1000);
+      prevNow = now;
+      simTime += dt;
+
+      // Floating disco/star props & skate arches
+      floatingProps.forEach(pr => {
+        pr.group.position.y = pr.baseY + Math.sin(simTime * 1.15 + pr.phase) * 1.8;
+        pr.group.rotation.y += pr.spin * dt;
+      });
+      parkArches.forEach(ar => {
+        ar.mesh.position.y = ar.baseY + Math.sin(simTime * 2.8 + ar.phase) * 0.14;
+      });
+      if (finishPortal) {
+        finishPortal.group.children[0].rotation.z += dt * 1.35;
+      }
+
+      if (toastTimer > 0) {
+        toastTimer -= dt;
+        if (toastTimer <= 0) {
+          const box = document.getElementById('trick-toast');
+          box.classList.remove('opacity-100', 'scale-100');
+          box.classList.add('opacity-0', 'scale-95');
+        }
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        sp.life -= dt;
+        if (sp.life <= 0) {
+          trailGroup.remove(sp.mesh);
+          sp.mesh.material.dispose();
+          sparks.splice(i, 1);
+        } else {
+          sp.vy -= 18 * dt;
+          sp.mesh.position.x += sp.vx * dt;
+          sp.mesh.position.y += sp.vy * dt;
+          sp.mesh.position.z += sp.vz * dt;
+          sp.mesh.rotation.x += dt * 9;
+          sp.mesh.rotation.y += dt * 9;
+          sp.mesh.material.opacity = (sp.life / sp.maxLife) * 0.92;
+        }
+      }
+
+      if (gameState === 'PLAYING') {
+        const cObj = COURSES[activeCourseIdx] || COURSES[0];
+
+        if (trickCd > 0) trickCd = Math.max(0, trickCd - dt);
+        if (boostTimer > 0) boostTimer = Math.max(0, boostTimer - dt);
+
+        if (multDecayTimer > 0) {
+          multDecayTimer -= dt;
+        } else if (mult > 1.0 && !grinding) {
+          mult = Math.max(1.0, Number((mult - dt * 0.45).toFixed(1)));
+        }
+        vibe = Math.max(10, Math.min(100, vibe - dt * 2.3 + (grinding ? dt * 16 : 0)));
+
+        const pctProgress = Math.min(1, Math.abs(pz) / cObj.length);
+        const topSpd = cObj.maxSpeed + (activeCourseIdx === 3 ? loopCount * 2.5 : 0);
+        const goalSpd = (cObj.baseSpeed + pctProgress * (topSpd - cObj.baseSpeed) + (activeCourseIdx === 3 ? loopCount * 2.0 : 0))
+          * (boostTimer > 0 ? 1.28 : 1.0);
+        speed += (goalSpd - speed) * Math.min(1, dt * 6.0);
+
+        let kSteer = 0;
+        if (keysDown['KeyA'] || keysDown['ArrowLeft']) kSteer -= 1;
+        if (keysDown['KeyD'] || keysDown['ArrowRight']) kSteer += 1;
+        const steer = kSteer !== 0 ? kSteer : dragSteer;
+        const goalVx = steer * 14.2;
+        vx += (goalVx - vx) * Math.min(1, dt * (grounded || grinding ? 13.5 : 9.0));
+
+        if (grounded || grinding) coyoteTimer = 0.12;
+        else coyoteTimer = Math.max(0, coyoteTimer - dt);
+        if (jumpBufferTimer > 0) jumpBufferTimer = Math.max(0, jumpBufferTimer - dt);
+        attemptOllieExecution();
+
+        const prevBottom = py - DECK_HEIGHT;
+        vy -= 29.0 * dt;
+        const nextX = px + vx * dt;
+        const nextY = py + vy * dt;
+        const nextZ = pz - speed * dt;
+        const nextBottom = nextY - DECK_HEIGHT;
+
+        // Grind rail detection
+        let railSnapY = null;
+        if (vy <= 1.0) {
+          for (let i = 0; i < rails.length; i++) {
+            const rl = rails[i];
+            if (nextZ <= rl.maxZ + 0.4 && nextZ >= rl.minZ - 0.4 && Math.abs(nextX - rl.x) <= rl.halfW) {
+              const targetY = rl.railY + DECK_HEIGHT;
+              if (Math.abs(nextY - targetY) <= 0.52 || (prevBottom >= rl.railY - 0.25 && nextBottom <= rl.railY + 0.12)) {
+                railSnapY = targetY;
+                break;
+              }
+            }
+          }
+        }
+
+        // Deck landing detection
+        let deckSnapY = null;
+        if (railSnapY === null && vy <= 0) {
+          for (let i = 0; i < decks.length; i++) {
+            const dk = decks[i];
+            if (nextX + 0.35 > dk.minX && nextX - 0.35 < dk.maxX &&
+                nextZ + 0.65 > dk.minZ && nextZ - 0.65 < dk.maxZ) {
+              if (prevBottom >= dk.yTop - 0.55 && nextBottom <= dk.yTop + 0.08) {
+                if (deckSnapY === null || dk.yTop > deckSnapY) deckSnapY = dk.yTop;
+              }
+            }
+          }
+        }
+
+        const wasAir = !grounded && !grinding;
+        px = nextX;
+        pz = nextZ;
+
+        if (railSnapY !== null) {
+          py = railSnapY;
+          vy = 0;
+          grounded = false;
+          if (!grinding) {
+            grinding = true;
+            addHype(0.2, 8);
+            showToast(`RAIL GRIND! ${mult.toFixed(1)}x`, 'text-cyan-300');
+          }
+          grindTickAcc += dt;
+          if (grindTickAcc >= 0.14) {
+            grindTickAcc = 0;
+            audio.grind();
+            spawnSparks(px, py - 0.12, pz, cObj.railHex, 2);
+          }
+          score += speed * dt * 5.4 * mult;
+        } else if (deckSnapY !== null) {
+          py = deckSnapY + DECK_HEIGHT;
+          if (wasAir && vy < -5.0) {
+            sx = 1.22; sy = 0.78; sz = 1.22;
+            audio.land();
+          }
+          vy = 0;
+          grounded = true;
+          grinding = false;
+          flipTarget = Math.round(flipTarget / (Math.PI * 2)) * (Math.PI * 2);
+          spinTarget = Math.round(spinTarget / (Math.PI * 2)) * (Math.PI * 2);
+        } else {
+          py = nextY;
+          grounded = false;
+          grinding = false;
+        }
+
+        // Spinning hazards + near-miss popup
+        for (let i = 0; i < hazards.length; i++) {
+          const hz = hazards[i];
+          hz.mesh.rotation.y += hz.spinSpeed * dt;
+          const dx = Math.abs(px - hz.x);
+          const dy = Math.abs(py - hz.y);
+          const dz = Math.abs(pz - hz.z);
+          if (dx < hz.w * 0.5 + 0.34 && dy < hz.h * 0.5 + 0.45 && dz < hz.d * 0.5 + 0.72) {
+            finishRun('hazard');
+            renderer.render(scene, camera);
+            return;
+          }
+          if (!hz.nearMissed && dz < hz.d * 0.5 + 1.4 && dx < hz.w * 0.5 + 1.55 && dy < hz.h * 0.5 + 1.2) {
+            hz.nearMissed = true;
+            addHype(0.1, 6);
+            const nearPts = Math.round(140 * mult);
+            score += nearPts;
+            showToast(`NEAR MISS +${nearPts}`, 'text-pink-300');
+          }
+        }
+
+        // Launch & boost pads
+        for (let i = 0; i < pads.length; i++) {
+          const pd = pads[i];
+          if (pd.cd > 0) pd.cd = Math.max(0, pd.cd - dt);
+          if (pd.cd <= 0 &&
+              Math.abs(px - pd.x) < pd.w * 0.58 + 0.35 &&
+              Math.abs(pz - pd.z) < pd.d * 0.58 + 0.55 &&
+              Math.abs(py - DECK_HEIGHT - pd.yTop) < 0.75) {
+            pd.cd = 0.32;
+            if (pd.kind === 'boost') {
+              boostTimer = 1.3;
+              speed = Math.max(speed, cObj.baseSpeed * 1.32);
+              addHype(0.2, 12);
+              score += Math.round(130 * mult);
+              showToast('BOOST PAD!', 'text-cyan-300');
+              flashScreen();
+              spawnSparks(px, py + 0.2, pz, cObj.boostHex, 10);
+              audio.boost();
+            } else {
+              vy = 16.5;
+              grounded = false;
+              grinding = false;
+              coyoteTimer = 0;
+              airTrickStreak = 0;
+              sx = 0.78; sy = 1.26; sz = 0.78;
+              addHype(0.2, 10);
+              score += Math.round(150 * mult);
+              showToast('LAUNCH RAMP!', 'text-lime-300');
+              spawnSparks(px, py + 0.2, pz, cObj.rampHex, 10);
+              audio.ramp();
+            }
+          }
+        }
+
+        // Collectible vibe charms
+        for (let i = 0; i < charms.length; i++) {
+          const ch = charms[i];
+          if (ch.collected) continue;
+          ch.mesh.rotation.y += dt * 3.0;
+          ch.mesh.children[0].rotation.z -= dt * 2.2;
+          ch.mesh.position.y = ch.y + Math.sin(simTime * 4.5 + ch.phase) * 0.18;
+          if (Math.hypot(px - ch.x, py - ch.mesh.position.y, pz - ch.z) < 1.75) {
+            ch.collected = true;
+            ch.mesh.visible = false;
+            addHype(0.1, 7);
+            score += Math.round(85 * mult);
+            spawnSparks(ch.x, ch.mesh.position.y, ch.z, cObj.charmHex, 6);
+            audio.charm(mult);
+          }
+        }
+
+        score += speed * dt * 3.5 * mult;
+        if (py < -12) {
+          finishRun('fall');
+          renderer.render(scene, camera);
+          return;
+        }
+
+        // Finish Portal or Endless Vibe Loop
+        if (finishPortal && pz <= finishPortal.z) {
+          if (activeCourseIdx === 3) {
+            loopCount++;
+            addHype(0.4, 20);
+            score += 450;
+            persistBest(3, score, runTopMult);
+            applyCoursePalette(3);
+            buildCourse(3, loopCount);
+            resetPlayerState();
+            showToast(`VIBE LOOP ${loopCount + 1}!`, 'text-lime-300');
+            flashScreen();
+            audio.clear();
+          } else {
+            finishRun('clear');
+            renderer.render(scene, camera);
+            return;
+          }
+        }
+
+        // Skater rig animation
+        wheels.forEach(w => { w.rotation.x -= speed * dt * 2.2; });
+        sx += (1 - sx) * Math.min(1, dt * 14);
+        sy += (1 - sy) * Math.min(1, dt * 14);
+        sz += (1 - sz) * Math.min(1, dt * 14);
+
+        skaterRoot.position.set(px, py, pz);
+        skaterRoot.scale.set(sx, sy, sz);
+
+        const bankAngle = -vx * 0.022;
+        riderGroup.position.y = 0.2 + ((!grounded && !grinding) ? -0.14 : grinding ? -0.06 : 0);
+        riderGroup.rotation.z = bankAngle * 0.7;
+
+        deckGroup.rotation.x += (flipTarget - deckGroup.rotation.x) * Math.min(1, dt * 15);
+        skaterSpinGroup.rotation.y += (spinTarget - skaterSpinGroup.rotation.y) * Math.min(1, dt * 15);
+        deckGroup.rotation.z = bankAngle;
+        glowMat.opacity = grinding ? 0.96 : (boostTimer > 0 ? 0.92 : 0.7);
+
+        // Dynamic Chase Camera
+        shakeAmt = Math.max(0, shakeAmt - dt * 2.8);
+        const goalFov = 65 + Math.max(0, (speed - 23.0) * 0.55) + (boostTimer > 0 ? 5.5 : 0);
+        camera.fov += (goalFov - camera.fov) * Math.min(1, dt * 8);
+        camera.updateProjectionMatrix();
+
+        camera.position.set(
+          px * 0.72 + (Math.random() - 0.5) * shakeAmt,
+          py + 5.6 + (Math.random() - 0.5) * shakeAmt,
+          pz + 10.6 + (Math.random() - 0.5) * shakeAmt
+        );
+        camera.lookAt(px * 0.85, py + 0.9, pz - 16);
+        camera.rotation.z = -vx * 0.012;
+
+        dirLight.position.set(px + 18, py + 44, pz + 22);
+        dirLight.target.position.set(px, py, pz - 18);
+        dirLight.target.updateMatrixWorld();
+        skyDome.position.set(px, py, pz);
+
+        persistBest(activeCourseIdx, score, runTopMult);
+
+        document.getElementById('hud-score').textContent = Math.floor(score);
+        document.getElementById('hud-mult').textContent = `${mult.toFixed(1)}x`;
+        document.getElementById('hud-vibe-txt').textContent = `${Math.round(vibe)}%`;
+        document.getElementById('hud-vibe-bar').style.width = `${vibe}%`;
+        const runPct = Math.max(0, Math.min(100, Math.round((Math.abs(pz) / cObj.length) * 100)));
+        document.getElementById('run-pct').textContent = `${runPct}%`;
+        document.getElementById('run-bar').style.width = `${runPct}%`;
+      } else {
+        // Live Menu / Pause / Bail Orbit Preview
+        const sway = Math.sin(simTime * 0.5) * 0.35;
+        skaterSpinGroup.rotation.y += dt * 0.9;
+        wheels.forEach(w => { w.rotation.x -= dt * 8; });
+        camera.position.set(Math.sin(sway) * 7.2, 4.8, 9.2);
+        camera.lookAt(0, 1.2, -16);
+        skyDome.position.set(0, 2, -10);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
